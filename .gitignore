@@ -1,0 +1,11 @@
+__pycache__/
+_Ho_tro/
+node_modules/
+.env
+.env.*
+*.log
+ITE302c_*/*.json
+ITE302c_*/*.txt
+*.txt
+!requirements.txt
+

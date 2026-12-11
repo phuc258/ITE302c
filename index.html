@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4838d1">
+  <meta name="description" content="Góc ôn tập ITE302c: 16 bộ đề, 960 thẻ ghi nhớ, luyện tập và tự kiểm tra. Tiến độ được lưu trên thiết bị của bạn.">
+  <title>ITE302c — Góc ôn tập</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="icon-defs" aria-hidden="true"><defs>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.3.9-4.5 4.4 1.1 6.3L12 17.3l-5.7 3 1.1-6.3L3 9.6l6.2-.9Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="i-flip" viewBox="0 0 24 24"><path d="M4 8a9 9 0 0 1 15-2l2 2M21 3v5h-5M20 16a9 9 0 0 1-15 2l-2-2M3 21v-5h5"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3M17 14l4 4-4 4M3 18h3c2.2 0 4-2.4 5.5-5M14 8c1.2-1.2 2.5-2 4-2h3M17 2l4 4-4 4"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 3H3v6M15 3h6v6M3 15v6h6M21 15v6h-6"/></symbol>
+    <symbol id="i-cards" viewBox="0 0 24 24"><rect x="5" y="7" width="16" height="14" rx="3"/><path d="M16 3H6a3 3 0 0 0-3 3v10M10 12h6M10 16h4"/></symbol>
+    <symbol id="i-learn" viewBox="0 0 24 24"><path d="m3 9 9-5 9 5-9 5-9-5ZM6 11v6l6 3 6-3v-6M21 9v7"/></symbol>
+    <symbol id="i-test" viewBox="0 0 24 24"><rect x="5" y="4" width="15" height="17" rx="2"/><path d="M9 3h7v4H9ZM9 12h6M9 16h4"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></symbol>
+  </defs></svg>
+  <header class="topbar">
+    <a href="./" class="brand" aria-label="ITE302c — Trang học"><span class="brand-mark"><svg><use href="#i-cards"/></svg></span><span>ITE302c<span class="brand-caption">GÓC ÔN TẬP</span></span></a>
+    <div class="header-right"><span class="offline-label"><span></span>Tiến độ lưu trên máy</span><button id="theme-button" class="icon-button" aria-label="Đổi giao diện sáng tối" title="Giao diện sáng / tối"><svg><use href="#i-moon"/></svg></button><a class="github-link" href="https://github.com/phuc258/ITE302c" target="_blank" rel="noopener noreferrer">GitHub</a><span class="avatar" aria-label="Không gian học cá nhân">P</span></div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar" aria-label="Thư viện đề thi">
+      <div class="sidebar-heading"><span>THƯ VIỆN CỦA BẠN</span><span class="tiny-badge">16</span></div>
+      <button class="library-all" id="all-exams"><svg><use href="#i-cards"/></svg><span>Tất cả câu hỏi</span><span>960</span></button>
+      <div class="set-list-heading">BỘ ĐỀ <span>60 câu / bộ</span></div>
+      <nav id="exam-list" class="exam-list" aria-label="Chọn bộ đề"></nav>
+      <div class="sidebar-bottom"><span class="mini-label">BẠN ĐÃ GHI NHỚ</span><div class="sidebar-progress"><strong id="global-known">0</strong><span>/ 960 câu</span><svg><use href="#i-learn"/></svg></div><div class="progress-track"><div id="global-progress"></div></div><p>Một ít mỗi ngày. Vững hơn mỗi lần.</p><button id="reset-progress" class="subtle-button">Đặt lại tiến độ học</button></div>
+    </aside>
+
+    <main id="main-content">
+      <div class="breadcrumb">Không gian học <span>/</span> <span id="breadcrumb-set">ITE302c</span></div>
+      <section class="study-heading">
+        <div><span class="eyebrow">CERTIFIED ETHICAL EMERGING TECHNOLOGIST</span><h1 id="set-title">Ôn chắc từng câu.</h1><p id="set-subtitle">Thẻ ghi nhớ, luyện tập và kiểm tra trong một chỗ.</p></div>
+        <div class="set-stats"><span class="set-stat-icon"><svg><use href="#i-cards"/></svg></span><div><strong id="pool-count">60</strong><span>câu trong bộ</span></div></div>
+      </section>
+
+      <div class="study-toolbar">
+        <div class="mode-tabs" role="tablist" aria-label="Chế độ học">
+          <button data-mode="cards" role="tab" aria-selected="true"><svg><use href="#i-cards"/></svg>Thẻ ghi nhớ</button>
+          <button data-mode="learn" role="tab" aria-selected="false"><svg><use href="#i-learn"/></svg>Luyện tập</button>
+          <button data-mode="test" role="tab" aria-selected="false"><svg><use href="#i-test"/></svg>Kiểm tra</button>
+        </div>
+        <div class="toolbar-actions"><button id="shuffle-button" class="subtle-button"><svg><use href="#i-shuffle"/></svg>Trộn thẻ</button><button id="notes-button" class="subtle-button" title="Chỉ học các câu có ghi chú">Câu cần lưu ý <span>9</span></button></div>
+      </div>
+
+      <div class="filter-row">
+        <label class="search-box"><svg><use href="#i-search"/></svg><input id="search" type="search" placeholder="Tìm câu hỏi, ví dụ: privacy, bias…" aria-label="Tìm nội dung câu hỏi"><kbd>/</kbd></label>
+        <label class="filter-select"><span class="sr-only">Lọc câu hỏi</span><select id="status-filter"><option value="all">Tất cả thẻ</option><option value="learning">Cần ôn lại</option><option value="known">Đã ghi nhớ</option><option value="starred">Đã đánh dấu</option><option value="notes">Có ghi chú</option></select></label>
+      </div>
+
+      <div id="review-banner" class="info-banner" hidden></div>
+      <div id="test-setup" class="test-setup" hidden>
+        <span class="setup-art"><svg><use href="#i-test"/></svg></span><span class="eyebrow">THỬ SỨC MỘT CHÚT</span><h2>Bạn đã nhớ được bao nhiêu?</h2><p>Chọn đáp án cho từng câu. Kết quả chỉ hiện sau khi nộp bài.</p><div class="test-config"><label>Số câu<select id="test-count"><option value="20">20 câu</option><option value="60">60 câu</option></select></label><button id="start-test" class="primary-button">Bắt đầu kiểm tra</button></div><p class="setup-note">Câu có ghi chú được dành cho phần ôn tập, không tính điểm kiểm tra.</p>
+      </div>
+      <section id="test-results" class="test-results" hidden aria-live="polite"></section>
+      <div id="test-session-bar" class="test-session-bar" hidden><span id="test-session-label"></span><button id="submit-test" class="subtle-button">Nộp bài</button><button id="exit-test" class="subtle-button">Thoát bài</button></div>
+
+      <section id="study-card" class="study-card" aria-label="Thẻ câu hỏi">
+        <div class="card-top"><span id="card-label" class="card-label"></span><div class="card-top-actions"><button id="view-image-button" class="subtle-button" hidden>Xem ảnh đề</button><span id="card-type" class="type-pill">MẶT CÂU HỎI</span><button id="star-button" class="icon-button" aria-label="Đánh dấu câu này" aria-pressed="false"><svg><use href="#i-star"/></svg></button><button id="zoom-button" class="icon-button" aria-label="Phóng to câu hỏi" title="Phóng to"><svg><use href="#i-expand"/></svg></button></div></div>
+        <div id="card-front" class="card-front"><div id="question-image" class="question-image"></div></div>
+        <div id="card-back" class="card-back" hidden></div>
+        <div id="answer-area" class="answer-area" hidden></div>
+        <div class="card-bottom"><span id="card-hint">Tự trả lời trước, lật thẻ sau.</span><button id="flip-button" class="flip-button"><svg><use href="#i-flip"/></svg><span>Xem đáp án</span><kbd>Space</kbd></button></div>
+      </section>
+
+      <section id="empty-state" class="empty-state" hidden><svg><use href="#i-search"/></svg><h2>Chưa có thẻ phù hợp</h2><p>Thử đổi từ khóa hoặc bộ lọc để tiếp tục học.</p><button id="clear-filters" class="primary-button">Xóa bộ lọc</button></section>
+
+      <div id="study-controls" class="study-controls">
+        <div id="self-grade" class="self-grade"><button id="mark-learning" class="grade-learning">Cần ôn lại</button><button id="mark-known" class="grade-known"><svg><use href="#i-check"/></svg>Đã nhớ</button></div>
+        <div class="navigation-controls"><button id="previous" class="nav-button" aria-label="Câu trước"><svg class="rotate"><use href="#i-chevron"/></svg></button><span id="position">1 <span>/ 60</span></span><button id="next" class="nav-button" aria-label="Câu sau"><svg><use href="#i-chevron"/></svg></button></div>
+        <div class="keyboard-tip"><kbd>←</kbd><kbd>→</kbd><span>chuyển câu</span></div>
+      </div>
+      <div id="session-progress" class="session-progress"><div></div></div>
+
+      <details class="question-map" id="question-map"><summary>Đi đến câu <span id="map-description">Chọn câu bất kỳ trong bộ</span><span class="chevron">⌄</span></summary><div id="question-grid" class="question-grid"></div><div class="map-legend"><span><i class="known-dot"></i>Đã nhớ</span><span><i class="learning-dot"></i>Cần ôn</span><span><i class="note-dot"></i>Có ghi chú</span></div></details>
+      <footer class="study-footer"><span>Đáp án tham khảo · Những câu có điểm chưa rõ được ghi chú riêng.</span><a id="source-link" href="https://fuexam.me/forums/ite302c.213/" target="_blank" rel="noopener noreferrer">Nguồn bộ đề</a></footer>
+    </main>
+  </div>
+  <dialog id="image-dialog"><div class="dialog-toolbar"><strong id="dialog-title">Ảnh câu hỏi</strong><button id="close-dialog" class="icon-button" aria-label="Đóng ảnh phóng to"><svg><use href="#i-close"/></svg></button></div><div id="dialog-image"></div><p>Cuộn để xem ảnh · Esc để đóng</p></dialog>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title"><h2 id="confirm-title">Xác nhận thao tác</h2><p id="confirm-message"></p><div class="confirm-actions"><button id="confirm-cancel" class="secondary-button">Quay lại</button><button id="confirm-accept" class="primary-button">Xác nhận</button></div></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
