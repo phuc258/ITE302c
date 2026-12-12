@@ -9,6 +9,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script src="data.js" defer></script>
+  <script src="unique-data.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -34,7 +35,7 @@
   <div class="workspace">
     <aside class="sidebar" aria-label="Thư viện đề thi">
       <div class="sidebar-heading"><span>THƯ VIỆN CỦA BẠN</span><span class="tiny-badge">16</span></div>
-      <button class="library-all" id="all-exams"><svg><use href="#i-cards"/></svg><span>Tất cả câu hỏi</span><span>960</span></button>
+      <div class="library-shortcuts"><button class="library-unique" id="unique-deck"><svg><use href="#i-check"/></svg><span><strong>Bộ không trùng</strong><small>Học nhanh · đủ nội dung</small></span><span id="unique-count"></span></button><button class="library-all" id="all-exams"><svg><use href="#i-cards"/></svg><span>Tất cả câu hỏi</span><span>960</span></button></div>
       <div class="set-list-heading">BỘ ĐỀ <span>60 câu / bộ</span></div>
       <nav id="exam-list" class="exam-list" aria-label="Chọn bộ đề"></nav>
       <div class="sidebar-bottom"><span class="mini-label">BẠN ĐÃ GHI NHỚ</span><div class="sidebar-progress"><strong id="global-known">0</strong><span>/ 960 câu</span><svg><use href="#i-learn"/></svg></div><div class="progress-track"><div id="global-progress"></div></div><p>Một ít mỗi ngày. Vững hơn mỗi lần.</p><button id="reset-progress" class="subtle-button">Đặt lại tiến độ học</button></div>

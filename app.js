@@ -2,10 +2,13 @@
 (() => {
   'use strict';
   const DATA = window.STUDY_DATA;
+  const UNIQUE = window.UNIQUE_DECK;
   const $ = id => document.getElementById(id);
   const STORAGE_KEY = 'ite302c-study-v1';
   const cardsById = new Map(DATA.cards.map(card => [card.id, card]));
   const examsById = new Map(DATA.exams.map(exam => [exam.id, exam]));
+  const uniqueIds = new Set(UNIQUE.groups.map(group=>group.representativeId));
+  const uniqueGroups = new Map(UNIQUE.groups.map(group=>[group.representativeId,group]));
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const icon = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
   const normalize = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd');
@@ -22,7 +25,7 @@
   try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch { /* A damaged save must not prevent studying. */ }
   const validProgress = Object.fromEntries(Object.entries(saved.progress || {}).filter(([id, value]) => cardsById.has(id) && ['known', 'learning'].includes(value)));
   const state = {
-    examId: saved.examId === 'all' || examsById.has(saved.examId) ? saved.examId : DATA.exams[0].id,
+    examId: ['all','unique'].includes(saved.examId) || examsById.has(saved.examId) ? saved.examId : 'unique',
     mode: 'cards', filter: 'all', query: '', queue: [], index: 0,
     flipped: false, selected: [], checked: false, reviewIds: null, view:'text',
     progress: validProgress,
@@ -62,13 +65,13 @@
   function filteredCards() {
     const query = normalize(state.query.trim());
     return DATA.cards.filter(card =>
-      (state.reviewIds ? state.reviewIds.includes(card.id) : state.examId === 'all' || card.exam === state.examId) &&
-      (!query || card.searchIndex.includes(query)) &&
+      (state.reviewIds ? state.reviewIds.includes(card.id) : state.examId === 'unique' ? uniqueIds.has(card.id) : state.examId === 'all' || card.exam === state.examId) &&
+      (!query || normalize(`${card.searchIndex} ${uniqueGroup(card)?.question || ''} ${Object.values(uniqueGroup(card)?.text?.options || {}).join(' ')}`).includes(query)) &&
       (state.filter === 'all' ||
        state.filter === 'known' && state.progress[card.id] === 'known' ||
        state.filter === 'learning' && state.progress[card.id] !== 'known' ||
        state.filter === 'starred' && state.stars.has(card.id) ||
-       state.filter === 'notes' && Boolean(card.note))
+       state.filter === 'notes' && Boolean(studyNote(card)))
     );
   }
 
@@ -82,12 +85,17 @@
     const id = keepCurrent ? currentCard()?.id : null;
     state.queue = filteredCards();
     if (state.reviewIds) state.queue.sort((a,b) => state.reviewIds.indexOf(a.id) - state.reviewIds.indexOf(b.id));
+    else if (state.examId === 'unique') state.queue.sort((a,b) => uniqueGroups.get(a.id).number - uniqueGroups.get(b.id).number);
     state.index = keepCurrent ? Math.max(0, state.queue.findIndex(card => card.id === id)) : 0;
     resetCard();
   }
 
   function activeQueue() { return state.test ? state.test.cards : state.queue; }
   function currentCard() { return activeQueue()[state.index]; }
+  function uniqueGroup(card) { return state.examId === 'unique' ? uniqueGroups.get(card.id) : null; }
+  function studyNote(card) { return [card.note,uniqueGroup(card)?.studyNote].filter(Boolean).join(' '); }
+  function studyText(card) { return uniqueGroup(card)?.text || card.text; }
+  function cardNumber(card) { return uniqueGroup(card)?.number || card.number; }
 
   function questionSvg(card) {
     const [x, y, w, h] = card.crop;
@@ -95,6 +103,11 @@
   }
 
   function renderLibrary() {
+    const uniqueActive=state.examId==='unique'&&!state.reviewIds;
+    $('unique-deck').classList.toggle('active',uniqueActive);
+    $('unique-deck').setAttribute('aria-pressed',String(uniqueActive));
+    $('unique-deck').disabled=Boolean(state.test);
+    $('unique-count').textContent=UNIQUE.uniqueCount;
     $('all-exams').classList.toggle('active', state.examId === 'all' && !state.reviewIds);
     $('all-exams').disabled = Boolean(state.test);
     $('all-exams').setAttribute('aria-pressed', String(state.examId === 'all' && !state.reviewIds));
@@ -112,19 +125,20 @@
     const queue = activeQueue();
     $('question-grid').innerHTML = queue.map((card, index) => {
       const status = state.test ? state.test.answers[card.id]?.length ? 'answered' : '' : state.progress[card.id] || '';
-      const label = state.examId === 'all' || state.reviewIds ? index + 1 : card.number;
-      return `<button class="${status} ${index === state.index ? 'current' : ''} ${card.note ? 'noted' : ''}" data-index="${index}" ${index === state.index ? 'aria-current="true"' : ''} title="${escapeHtml(examsById.get(card.exam).label)} · Câu ${card.number}" aria-label="Đi đến câu ${card.number}, ${escapeHtml(examsById.get(card.exam).label)}">${label}</button>`;
+      const label = state.test || state.reviewIds || state.examId === 'all' ? index + 1 : cardNumber(card);
+      return `<button class="${status} ${index === state.index ? 'current' : ''} ${studyNote(card) ? 'noted' : ''}" data-index="${index}" ${index === state.index ? 'aria-current="true"' : ''} title="${escapeHtml(examsById.get(card.exam).label)} · Câu ${card.number}" aria-label="Đi đến câu ${label}, nguồn ${escapeHtml(examsById.get(card.exam).label)}, câu ${card.number}">${label}</button>`;
     }).join('');
     $('map-description').textContent = state.test ? `${Object.values(state.test.answers).filter(answer => answer.length).length}/${queue.length} câu đã chọn` : `${queue.length} câu trong danh sách`;
   }
 
   function renderHeader() {
     const exam = examsById.get(state.examId);
-    $('breadcrumb-set').textContent = state.reviewIds ? 'Ôn lại bài kiểm tra' : exam?.label || 'Tất cả bộ đề';
-    $('set-title').textContent = state.reviewIds ? 'Nhớ kỹ hơn một lần nữa.' : exam ? `${exam.label}` : 'Ôn chắc từng câu.';
-    $('set-subtitle').textContent = state.reviewIds ? 'Tập trung vào những câu vừa làm, theo đúng thứ tự bài kiểm tra.' : exam ? `${exam.term} · 60 câu hỏi · Học theo nhịp của bạn.` : '16 bộ đề · 960 câu hỏi · Học theo nhịp của bạn.';
+    const unique=state.examId==='unique';
+    $('breadcrumb-set').textContent = state.reviewIds ? 'Ôn lại bài kiểm tra' : unique ? 'Bộ không trùng' : exam?.label || 'Tất cả bộ đề';
+    $('set-title').textContent = state.reviewIds ? 'Nhớ kỹ hơn một lần nữa.' : unique ? 'Học một lần, đủ nội dung.' : exam ? `${exam.label}` : 'Ôn chắc từng câu.';
+    $('set-subtitle').textContent = state.reviewIds ? 'Tập trung vào những câu vừa làm, theo đúng thứ tự bài kiểm tra.' : unique ? `${UNIQUE.uniqueCount} câu khác nhau từ 16 đề · Đã gộp ${UNIQUE.removedCount} lượt lặp.` : exam ? `${exam.term} · 60 câu hỏi · Học theo nhịp của bạn.` : '16 bộ đề · 960 câu hỏi · Học theo nhịp của bạn.';
     $('pool-count').textContent = activeQueue().length;
-    document.title = `${state.reviewIds ? 'Ôn lại' : exam?.label || 'Tất cả đề'} — ITE302c`;
+    document.title = `${state.reviewIds ? 'Ôn lại' : unique ? 'Bộ không trùng' : exam?.label || 'Tất cả đề'} — ITE302c`;
     document.querySelectorAll('[data-mode]').forEach(button => {
       const active = button.dataset.mode === state.mode;
       button.setAttribute('aria-selected', String(active));
@@ -136,14 +150,16 @@
     $('status-filter').disabled = Boolean(state.test);
     $('shuffle-button').disabled = Boolean(state.test) || state.mode === 'test';
     $('notes-button').disabled = Boolean(state.test);
-    $('notes-button').querySelector('span').textContent = DATA.cards.filter(card => card.note).length;
+    $('notes-button').querySelector('span').textContent = unique ? UNIQUE.groups.filter(group=>studyNote(cardsById.get(group.representativeId))).length : DATA.cards.filter(card=>card.note).length;
     $('source-link').href = currentCard() ? examsById.get(currentCard().exam).source : exam?.source || 'https://fuexam.me/forums/ite302c.213/';
     $('review-banner').hidden = !state.reviewIds;
     if (state.reviewIds) $('review-banner').innerHTML = `Đang ôn lại ${state.reviewIds.length} câu từ bài kiểm tra. <button id="leave-review">Trở về bộ đề</button>`;
   }
 
   function renderBack(card) {
-    $('card-back').innerHTML = `<span class="answer-eyebrow">ĐÁP ÁN THAM KHẢO</span><div class="answer-letters">${[...card.answer].map(letter => `<span>${letter}</span>`).join('')}</div><p class="answer-caption">Câu ${card.number}${card.answer.length > 1 ? ` · ${card.answer.length} lựa chọn` : ''}</p>${card.note ? `<div class="note-box"><strong>Câu này cần lưu ý</strong>${escapeHtml(card.note)}</div>` : ''}<p class="answer-meta">${escapeHtml(card.method)}</p><div class="answer-links"><a href="${escapeHtml(card.source)}" target="_blank" rel="noopener noreferrer">Nguồn tham khảo</a><a href="${encodeURI(card.image)}" target="_blank" rel="noopener noreferrer">Xem ảnh gốc</a></div>`;
+    const note=studyNote(card),group=uniqueGroup(card);
+    const occurrences=group ? `<details class="source-occurrences"><summary>Xuất hiện ${group.memberIds.length} lần trong ${group.examCount} đề · Xem vị trí</summary><ul>${group.memberIds.map(id=>{const source=cardsById.get(id);return `<li><button data-open-origin="${id}">${escapeHtml(examsById.get(source.exam).label)} · Câu ${source.number}</button><span>Đáp án bản gốc: ${source.answer}${source.note?' · Có ghi chú':''}</span></li>`;}).join('')}</ul></details>` : '';
+    $('card-back').innerHTML = `<span class="answer-eyebrow">ĐÁP ÁN THAM KHẢO</span><div class="answer-letters">${[...card.answer].map(letter => `<span>${letter}</span>`).join('')}</div><p class="answer-caption">Câu ${cardNumber(card)}${card.answer.length > 1 ? ` · ${card.answer.length} lựa chọn` : ''}</p>${note ? `<div class="note-box"><strong>Câu này cần lưu ý</strong>${escapeHtml(note)}</div>` : ''}<p class="answer-meta">${escapeHtml(card.method)}</p>${occurrences}<div class="answer-links"><a href="${escapeHtml(card.source)}" target="_blank" rel="noopener noreferrer">Nguồn tham khảo</a><a href="${encodeURI(card.image)}" target="_blank" rel="noopener noreferrer">Xem ảnh gốc</a></div>`;
   }
 
   function renderAnswerArea() {
@@ -153,13 +169,14 @@
     const show = state.mode === 'learn' || test;
     $('answer-area').hidden = !show;
     if (!show) return;
-    if (card.note && !test) {
+    if (studyNote(card) && !test) {
       $('answer-area').innerHTML = `<div class="note-box"><strong>Câu có ghi chú · Không tính điểm</strong>Đề hoặc nguồn đáp án có điểm cần kiểm tra. Hãy tự trả lời, rồi xem đáp án tham khảo cùng ghi chú.</div><div class="answer-action-row"><button class="primary-button" data-action="reveal-note">${state.flipped ? 'Trở lại câu hỏi' : 'Xem đáp án và ghi chú'}</button></div>`;
       return;
     }
     const correct = state.checked && sameAnswer(state.selected, card.answer);
     const count = card.answer.length;
-    const labels = card.text ? Object.keys(card.text.options) : ['A','B','C','D'];
+    const text=studyText(card);
+    const labels = text ? Object.keys(text.options) : ['A','B','C','D'];
     $('answer-area').innerHTML = `<p class="answer-instruction">${count > 1 ? `Chọn ${count} đáp án phù hợp.` : 'Chọn một đáp án phù hợp.'}${test ? '' : ' Bạn có thể dùng phím 1–4.'}</p><div class="answer-options" role="group" aria-label="Lựa chọn đáp án">${labels.map((letter,index) => {
       let classes = state.selected.includes(letter) ? 'selected' : '';
       if (state.checked && card.answer.includes(letter)) classes = 'correct';
@@ -173,21 +190,23 @@
     if (!card) return;
     const test = Boolean(state.test);
     const exam = examsById.get(card.exam);
-    $('card-label').innerHTML = `<strong>Câu ${card.number}</strong> <span>· ${escapeHtml(exam.label)}</span>`;
+    const group=uniqueGroup(card);
+    $('card-label').innerHTML = `<strong>Câu ${cardNumber(card)}</strong> <span>· ${escapeHtml(exam.label)}${group?` · gốc ${card.number}`:''}</span>`;
     $('card-type').textContent = state.flipped ? 'MẶT ĐÁP ÁN' : test ? 'BÀI KIỂM TRA' : 'MẶT CÂU HỎI';
     $('star-button').setAttribute('aria-pressed', String(state.stars.has(card.id)));
     $('star-button').setAttribute('aria-label', state.stars.has(card.id) ? 'Bỏ đánh dấu câu này' : 'Đánh dấu câu này');
-    const textView = Boolean(card.text) && state.view === 'text';
+    const text=studyText(card);
+    const textView = Boolean(text) && state.view === 'text';
     $('card-front').classList.toggle('text-front',textView);
-    $('question-image').innerHTML = textView ? `<div class="question-transcript"><p class="question-stem">${escapeHtml(card.text.question)}</p><ol class="text-options">${Object.entries(card.text.options).map(([letter,value])=>`<li><span>${letter}</span><p>${escapeHtml(value)}</p></li>`).join('')}</ol></div>` : questionSvg(card);
-    $('view-image-button').hidden = !card.text || state.flipped;
+    $('question-image').innerHTML = textView ? `<div class="question-transcript"><p class="question-stem">${escapeHtml(text.question)}</p><ol class="text-options">${Object.entries(text.options).map(([letter,value])=>`<li><span>${letter}</span><p>${escapeHtml(value)}</p></li>`).join('')}</ol></div>` : questionSvg(card);
+    $('view-image-button').hidden = !text || state.flipped;
     $('view-image-button').textContent = textView ? 'Xem ảnh đề' : 'Xem bản chữ';
     renderBack(card);
     $('card-front').hidden = state.flipped;
     $('card-back').hidden = !state.flipped;
     $('flip-button').hidden = test;
     $('flip-button').querySelector('span').textContent = state.flipped ? 'Trở lại câu hỏi' : 'Xem đáp án';
-    $('card-hint').textContent = test ? 'Kết quả chỉ hiện sau khi nộp bài.' : state.flipped ? 'Ghi nhận mức độ nhớ để ôn lần sau.' : card.note ? 'Câu này có ghi chú trong mặt đáp án.' : 'Tự trả lời trước, lật thẻ sau.';
+    $('card-hint').textContent = test ? 'Kết quả chỉ hiện sau khi nộp bài.' : state.flipped ? 'Ghi nhận mức độ nhớ để ôn lần sau.' : studyNote(card) ? 'Câu này có ghi chú trong mặt đáp án.' : group ? `Đã gộp ${group.memberIds.length} lượt xuất hiện · Lật thẻ để xem nguồn.` : 'Tự trả lời trước, lật thẻ sau.';
     $('self-grade').hidden = state.mode !== 'cards';
     renderAnswerArea();
     const queue = activeQueue();
@@ -245,7 +264,7 @@
 
   function selectChoice(letter) {
     const card = currentCard();
-    if (!card || state.checked || (card.text && !Object.keys(card.text.options).includes(letter)) || (!state.test && (state.mode !== 'learn' || card.note))) return;
+    if (!card || state.checked || (studyText(card) && !Object.keys(studyText(card).options).includes(letter)) || (!state.test && (state.mode !== 'learn' || studyNote(card)))) return;
     state.selected = state.selected.includes(letter) ? state.selected.filter(value => value !== letter) : card.answer.length === 1 ? [letter] : [...state.selected,letter];
     if (state.test) state.test.answers[card.id] = [...state.selected];
     renderAnswerArea();
@@ -256,7 +275,7 @@
 
   function checkAnswer() {
     const card = currentCard();
-    if (!card || !state.selected.length || state.test || state.checked || card.note) return;
+    if (!card || !state.selected.length || state.test || state.checked || studyNote(card)) return;
     state.checked = true;
     state.progress[card.id] = sameAnswer(state.selected,card.answer) ? 'known' : 'learning';
     save();
@@ -277,7 +296,7 @@
   }
 
   function startTest() {
-    const eligible = state.queue.filter(card => !card.note);
+    const eligible = state.queue.filter(card => !studyNote(card));
     if (!eligible.length) { toast('Không có câu đủ điều kiện trong bộ lọc này. Hãy chọn Tất cả thẻ.'); return; }
     const count = Math.min(Number($('test-count').value), eligible.length);
     state.test = {cards:shuffled(eligible).slice(0,count), answers:{}, startedAt:Date.now()};
@@ -323,6 +342,7 @@
 
   $('exam-list').addEventListener('click', event => { const button = event.target.closest('[data-exam]'); if (button) changeExam(button.dataset.exam); });
   $('all-exams').addEventListener('click', () => changeExam('all'));
+  $('unique-deck').addEventListener('click',()=>changeExam('unique'));
   document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click',() => changeMode(button.dataset.mode)));
   document.querySelector('.mode-tabs').addEventListener('keydown', event => {
     if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key) || state.test) return;
@@ -339,7 +359,12 @@
   });
   $('status-filter').addEventListener('change',event => { state.filter = event.target.value; rebuildQueue(); render(); });
   $('shuffle-button').addEventListener('click',() => { state.queue = shuffled(state.queue); state.index = 0; resetCard(); render(); toast('Đã trộn thứ tự thẻ.'); });
-  $('notes-button').addEventListener('click',() => { state.examId = 'all'; state.reviewIds = null; state.filter = 'notes'; state.query = ''; $('search').value = ''; state.mode = 'cards'; state.results = null; rebuildQueue(); render(); });
+  $('notes-button').addEventListener('click',() => { state.examId = state.examId==='unique'?'unique':'all'; state.reviewIds = null; state.filter = 'notes'; state.query = ''; $('search').value = ''; state.mode = 'cards'; state.results = null; rebuildQueue(); render(); });
+  $('card-back').addEventListener('click',event=>{
+    const button=event.target.closest('[data-open-origin]');if(!button||state.test)return;
+    const card=cardsById.get(button.dataset.openOrigin);changeExam(card.exam);
+    state.mode='cards';state.index=state.queue.findIndex(item=>item.id===card.id);resetCard();render();
+  });
   $('clear-filters').addEventListener('click',clearFilters);
   $('flip-button').addEventListener('click',flip);
   $('previous').addEventListener('click',() => navigate(-1));
